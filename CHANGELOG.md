@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Send notification** action in the loan detail **More actions** menu. Staff can send a loan
+  notification right away: repayment due soon, due today, overdue, default warning, loan defaulted, or the
+  new co-signer overdue notice. Only notifications that fit the loan's current repayment state can be
+  picked, and staff choose the channels (SMS, WhatsApp, email). Each notification goes out at most once
+  per loan, channel and day, and every send is recorded in the audit log (`SEND_NOTIFICATION`). It needs
+  the new `loans:send_notification` permission; re-run `node scripts/seedDefaultPermissions.js` to give
+  it to the Manager role. The API is `GET /api/loans/:id/notifications/options` and
+  `POST /api/loans/:id/notifications`.
+- `co_signer_overdue_notice` template, sent to a loan's co-signer (guarantor). It can only be sent while at
+  least one installment is unpaid past its due date. Create it with
+  `node scripts/seedNotificationTemplates.js`.
+
 - WhatsApp notification channel, sent through Ping Africa's WhatsApp API
   (`POST /whatsapp/messages/text`). It shares the SMS provider's API token and base URL;
   set `whatsapp.provider.ping-africa.instance_name` in System Config to your instance name and
@@ -28,6 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The default-permissions seeder (`scripts/seedDefaultPermissions.js` and the admin Seeders page) no
+  longer overwrites the built-in roles. Each role keeps the permissions it has, and only permissions new
+  since the last run are appended, to the roles whose defaults include them. A permission removed from a
+  role on purpose stays removed. The permissions seen on each run are recorded in the read-only System
+  Config `permissions.seeded_catalog`. On the first run, when nothing is recorded yet, every missing
+  default is appended. Use `--reset` to restore the old behaviour of overwriting roles with exactly the
+  defaults.
 - Changing a client's primary phone number now requires OTP verification of the new number
   (when `client.registration.enable_otp` is on), on both the API and the staff edit form.
 

@@ -10,6 +10,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import loanApi from '../api/loanApi'
 import { ledgerKeys } from './useLedger'
+import { notificationOutboxKeys } from './useNotificationOutbox'
 
 export const loanKeys = {
   all: ['loans'],
@@ -130,6 +131,27 @@ export const useAssignCoSigner = (id) => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: loanKeys.lists() })
       qc.invalidateQueries({ queryKey: loanKeys.detail(id) })
+    },
+  })
+}
+
+/** Manually sendable notifications for a loan (only fetched while `enabled`, e.g. the modal is open). */
+export const useLoanNotificationOptions = (id, enabled = true) =>
+  useQuery({
+    queryKey: [...loanKeys.detail(id), 'notificationOptions'],
+    queryFn: () => loanApi.getLoanNotificationOptions(id),
+    enabled: Boolean(id) && enabled,
+    staleTime: 0,
+  })
+
+/** Send a loan notification (repayment reminder, overdue, co-signer notice, ...) now. */
+export const useSendLoanNotification = (id) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (payload) => loanApi.sendLoanNotification(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [...loanKeys.detail(id), 'notificationOptions'] })
+      qc.invalidateQueries({ queryKey: notificationOutboxKeys.lists() })
     },
   })
 }

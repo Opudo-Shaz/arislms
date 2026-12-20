@@ -349,4 +349,13 @@ async function runReminders(now = new Date()) {
   return { processed, ...summary };
 }
 
-module.exports = { runReminders, classifyLoan, pickUpcomingOffset, getReminderConfig, Tier };
+module.exports = {
+  runReminders,
+  classifyLoan,
+  pickUpcomingOffset,
+  getReminderConfig,
+  buildContext,
+  isUnpaid,
+  outstandingOf,
+  Tier,
+};

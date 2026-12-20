@@ -101,8 +101,18 @@ export const resendCoSignerConsent = async (id) => (await http.post(`/loans/${id
 /** Add/replace the co-signer and send them a consent request. Resolves to `{ sentTo }`. */
 export const assignCoSigner = async (id, coSignerId) => (await http.put(`/loans/${id}/co-signer`, { coSignerId }))?.data
 
+/** Manually sendable notifications for a loan with eligibility, channels and a masked recipient. */
+export const getLoanNotificationOptions = async (id) =>
+  (await http.get(`/loans/${id}/notifications/options`))?.data ?? []
+
+/** Send a loan notification now. Resolves to `{ eventKey, audience, queued: [{ channel, toAddress }] }`. */
+export const sendLoanNotification = async (id, { eventKey, channels }) =>
+  (await http.post(`/loans/${id}/notifications`, { eventKey, channels }))?.data
+
 export default {
   assignCoSigner,
+  getLoanNotificationOptions,
+  sendLoanNotification,
   getCoSignerConsent,
   resendCoSignerConsent,
   listLoans,

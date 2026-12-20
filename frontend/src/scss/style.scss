@@ -828,3 +828,97 @@ body {
   --tpl-ch-push: #ffc94d;
   --tpl-ch-inapp: #ff8080;
 }
+
+// Round channel checkbox pills (e.g. Send Notification modal). Set --ch-color per pill
+// (defaults to primary); the tick strokes in via stroke-dashoffset when checked.
+.channel-check {
+  --ch-color: var(--cui-primary);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0.375rem 0.875rem 0.375rem 0.5rem;
+  border: 1px solid var(--cui-border-color);
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+
+  &__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__box {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid var(--cui-secondary-border-subtle, var(--cui-border-color));
+    border-radius: 50%;
+    background-color: var(--cui-body-bg);
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    svg {
+      width: 0.75rem;
+      height: 0.75rem;
+      overflow: visible;
+    }
+
+    polyline {
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 14;
+      stroke-dashoffset: 14;
+      transition: stroke-dashoffset 0.25s ease-out;
+    }
+  }
+
+  &:hover:not(.is-disabled) .channel-check__box {
+    border-color: var(--ch-color);
+  }
+
+  &:active:not(.is-disabled) .channel-check__box {
+    transform: scale(0.88);
+  }
+
+  &.is-checked {
+    border-color: color-mix(in srgb, var(--ch-color) 55%, transparent);
+    background-color: color-mix(in srgb, var(--ch-color) 10%, transparent);
+
+    .channel-check__box {
+      border-color: var(--ch-color);
+      background-color: var(--ch-color);
+    }
+
+    polyline {
+      stroke-dashoffset: 0;
+      transition-delay: 0.08s;
+    }
+  }
+
+  &:has(.channel-check__input:focus-visible) {
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--ch-color) 30%, transparent);
+  }
+
+  &.is-disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    .channel-check__box,
+    .channel-check__box polyline {
+      transition: none;
+    }
+  }
+}

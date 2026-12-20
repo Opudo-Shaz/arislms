@@ -373,6 +373,81 @@ router.post('/:id/co-signer-consent/resend', authenticate, requirePermission('lo
 
 /**
  * @openapi
+ * /api/loans/{id}/notifications/options:
+ *   get:
+ *     summary: Loan notifications staff can send manually, with eligibility, channels and a masked recipient preview
+ *     tags:
+ *       - Loans
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Options list
+ *         content:
+ *           application/json:
+ *             example:
+ *               success: true
+ *               data:
+ *                 - eventKey: co_signer_overdue_notice
+ *                   label: Co-signer overdue notice
+ *                   audience: co_signer
+ *                   eligible: true
+ *                   reason: null
+ *                   channels: [sms, email]
+ *                   recipient: { name: Jane W., phone: "07** *** 678", email: "j***@mail.com" }
+ *       404:
+ *         description: Loan not found
+ */
+router.get('/:id/notifications/options', authenticate, requirePermission('loans:send_notification'), validateIdParam(), loanController.getLoanNotificationOptions);
+
+/**
+ * @openapi
+ * /api/loans/{id}/notifications:
+ *   post:
+ *     summary: Send a loan notification (repayment reminder, overdue, default, co-signer notice) now
+ *     description: |
+ *       Queues the notification immediately (not deferred to business hours). The event must fit the
+ *       loan's current repayment state; the co-signer overdue notice requires an installment unpaid past
+ *       its due date. Each event can be sent once per loan per channel per day.
+ *     tags:
+ *       - Loans
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           example:
+ *             eventKey: repayment_overdue
+ *             channels: [sms, email]
+ *     responses:
+ *       200:
+ *         description: Notification queued
+ *       400:
+ *         description: Validation error
+ *       404:
+ *         description: Loan not found
+ *       409:
+ *         description: Not eligible for this loan's state, or already sent today
+ *       422:
+ *         description: No selected channel can reach the recipient, or the template is inactive
+ */
+router.post('/:id/notifications', authenticate, requirePermission('loans:send_notification'), validateIdParam(), loanController.sendLoanNotification);
+
+/**
+ * @openapi
  * /api/loans/{id}:
  *   delete:
  *     summary: Delete loan (admin only)

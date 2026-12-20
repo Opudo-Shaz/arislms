@@ -530,6 +530,7 @@ export const PERMISSIONS = {
     REJECT: 'loans:reject',
     DISBURSE: 'loans:disburse',
     WRITE_OFF: 'loans:write_off',
+    SEND_NOTIFICATION: 'loans:send_notification',
   },
   PAYMENTS: {
     READ: 'payments:read',
@@ -648,6 +649,7 @@ const ACTION_LABELS = {
   reject: 'Reject',
   disburse: 'Disburse',
   write_off: 'Write Off',
+  send_notification: 'Send Notification',
   update_status: 'Update Status',
   post_entry: 'Post Entry',
   reverse_entry: 'Reverse Entry',

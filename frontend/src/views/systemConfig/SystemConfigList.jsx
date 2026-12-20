@@ -60,6 +60,15 @@ import {
 import { useCodes, useCodeValues } from '../../hooks/useCodes'
 import { useCursorPagination } from '../../hooks/useCursorPagination'
 
+
+/** Values longer than this are clamped to two lines in the table, with a Show more toggle. */
+const LONG_VALUE_CHARS = 80
+const CLAMPED_VALUE_STYLE = {
+  display: '-webkit-box',
+  WebkitLineClamp: 2,
+  WebkitBoxOrient: 'vertical',
+  overflow: 'hidden',
+}
 const PAGE_SIZE = 10
 
 const emptyForm = {
@@ -342,6 +351,7 @@ const SystemConfigList = () => {
   const [editing, setEditing] = useState(null)
   const [toDelete, setToDelete] = useState(null)
   const [revealedValues, setRevealedValues] = useState({})
+  const [expandedValues, setExpandedValues] = useState({})
   const canReveal = hasPermission('system_config:reveal_secret')
 
   const revealMutation = useRevealSystemConfig()
@@ -466,7 +476,29 @@ const SystemConfigList = () => {
             </span>
           )
         }
-        return <span className="font-monospace">{row.value}</span>
+        const isLong = row.value.length > LONG_VALUE_CHARS
+        const expanded = Boolean(expandedValues[row.id])
+        return (
+          <div style={{ maxWidth: 360 }}>
+            <div
+              className="font-monospace"
+              title={isLong && !expanded ? row.value : undefined}
+              style={{ overflowWrap: 'anywhere', ...(isLong && !expanded ? CLAMPED_VALUE_STYLE : {}) }}
+            >
+              {row.value}
+            </div>
+            {isLong && (
+              <CButton
+                color="link"
+                size="sm"
+                className="p-0 small"
+                onClick={() => setExpandedValues((prev) => ({ ...prev, [row.id]: !expanded }))}
+              >
+                {expanded ? 'Show less' : 'Show more'}
+              </CButton>
+            )}
+          </div>
+        )
       },
     },
     {

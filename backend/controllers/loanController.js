@@ -7,6 +7,8 @@ const { getUserId, isAdmin } = require('../utils/helpers');
 const { validateSync } = require('../utils/validationMiddleware');
 const LoanResponseDto = require('../dtos/loan/LoanResponseDto');
 const LoanRequestDto = require('../dtos/loan/LoanRequestDto');
+const SendLoanNotificationRequestDto = require('../dtos/loan/SendLoanNotificationRequestDto');
+const manualLoanNotificationService = require('../services/notification/manualLoanNotificationService');
 const missedPaymentService = require('../utils/missedPaymentService');
 const { parseKeysetQuery, toPaginationDto } = require('../utils/keysetPagination');
 
@@ -574,5 +576,34 @@ exports.resendCoSignerConsent = async (req, res) => {
   } catch (error) {
     logger.error(`ResendCoSignerConsent Error (${req.params.id}): ${error.message}`);
     return res.status(error.statusCode || 500).json({ success: false, message: error.statusCode ? error.message : 'Server error sending consent request' });
+  }
+};
+
+/** GET /api/loans/:id/notifications/options — manually sendable notifications and their eligibility. */
+exports.getLoanNotificationOptions = async (req, res) => {
+  try {
+    const options = await manualLoanNotificationService.getManualNotificationOptions(Number(req.params.id));
+    return res.status(200).json({ success: true, data: options });
+  } catch (error) {
+    logger.error(`LoanController.getLoanNotificationOptions Error (${req.params.id}): ${error.message}`);
+    return res.status(error.statusCode || 500).json({ success: false, message: error.statusCode ? error.message : 'Server error loading notification options' });
+  }
+};
+
+/** POST /api/loans/:id/notifications — staff sends a loan notification to the client or co-signer now. */
+exports.sendLoanNotification = async (req, res) => {
+  try {
+    const validation = validateSync(req.body, SendLoanNotificationRequestDto.createSchema);
+    if (!validation.valid) {
+      return res.status(400).json({ success: false, message: validation.errors.map((e) => e.message).join('; '), errors: validation.errors });
+    }
+    const result = await manualLoanNotificationService.sendManualNotification(Number(req.params.id), validation.value, {
+      actorUserId: getUserId(req),
+      userAgent: req.headers['user-agent'],
+    });
+    return res.status(200).json({ success: true, message: 'Notification queued for delivery.', data: result });
+  } catch (error) {
+    logger.error(`LoanController.sendLoanNotification Error (${req.params.id}): ${error.message}`);
+    return res.status(error.statusCode || 500).json({ success: false, message: error.statusCode ? error.message : 'Server error sending notification' });
   }
 };

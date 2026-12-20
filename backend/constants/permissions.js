@@ -28,6 +28,7 @@ const PERMISSIONS = Object.freeze({
     REJECT: 'loans:reject',
     DISBURSE: 'loans:disburse',
     WRITE_OFF: 'loans:write_off',
+    SEND_NOTIFICATION: 'loans:send_notification',
   },
   PAYMENTS: {
     READ: 'payments:read',

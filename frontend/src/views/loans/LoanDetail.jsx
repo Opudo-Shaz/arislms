@@ -20,6 +20,7 @@ import {
   CCardHeader,
   CCol,
   CDropdown,
+  CDropdownDivider,
   CDropdownItem,
   CDropdownMenu,
   CDropdownToggle,
@@ -43,7 +44,7 @@ import {
 } from '@coreui/react'
 import FormSelect from '../../components/FormSelect'
 import CIcon from '@coreui/icons-react'
-import { cilBan, cilCash, cilCheckAlt, cilOptions, cilPencil, cilPlus, cilTrash, cilUserPlus, cilXCircle } from '@coreui/icons'
+import { cilBan, cilBell, cilCash, cilCheckAlt, cilOptions, cilPencil, cilPlus, cilTrash, cilUserPlus, cilXCircle } from '@coreui/icons'
 
 import DataTable from '../../components/DataTable'
 import StatusBadge from '../../components/StatusBadge'
@@ -51,6 +52,7 @@ import ScheduleTable from '../../components/loans/ScheduleTable'
 import PaymentsTable from '../../components/loans/PaymentsTable'
 import LoanActionModal from './LoanActionModal'
 import LoanDocuments from './LoanDocuments'
+import SendLoanNotificationModal from './SendLoanNotificationModal'
 import PaymentForm from '../payments/PaymentForm'
 import PaymentDetailModal from '../payments/PaymentDetailModal'
 import CollateralStatusModal from '../collaterals/CollateralStatusModal'
@@ -94,6 +96,8 @@ const TERMINAL = ['closed', 'cancelled', 'deleted', 'rejected']
 const PAYABLE = ['disbursed', 'active', 'partially_paid', 'overdue']
 /** Statuses where a write-off can be executed. */
 const WRITABLE_OFF = ['active', 'overdue', 'defaulted', 'partially_paid', 'partially_written_off']
+/** Statuses with a live repayment schedule, where staff can send loan notifications manually. */
+const NOTIFIABLE = ['disbursed', 'active', 'partially_paid', 'overdue', 'defaulted']
 
 const Field = ({ label, children }) => (
   <CCol md={6} className="mb-3">
@@ -127,6 +131,7 @@ const LoanDetail = () => {
   const canUpdateLoans = hasPermission('loans:update')
   const canDeleteLoans = hasPermission('loans:delete')
   const canWriteOffLoans = hasPermission('loans:write_off')
+  const canSendLoanNotifications = hasPermission('loans:send_notification')
   const canEditCollateral = hasPermission('collaterals:update')
   const canManageCollateralStatus = hasPermission('collaterals:update_status')
 
@@ -144,6 +149,7 @@ const LoanDetail = () => {
   const [showCoSignerModal, setShowCoSignerModal] = useState(false)
   const [newCoSignerId, setNewCoSignerId] = useState(null)
   const [coSignerError, setCoSignerError] = useState(null)
+  const [showNotificationModal, setShowNotificationModal] = useState(false)
 
   const openCoSignerModal = () => {
     setNewCoSignerId(null)
@@ -234,6 +240,7 @@ const LoanDetail = () => {
   const canUpdatePrincipal = canUpdateLoans && canEditPrincipal
   const canWriteOff = canWriteOffLoans && WRITABLE_OFF.includes(loan.status)
   const canAssignCoSigner = canUpdateLoans && CO_SIGNER_ASSIGNABLE.includes(loan.status) && !loan.disbursementDate
+  const canSendNotification = canSendLoanNotifications && NOTIFIABLE.includes(loan.status)
   const downPaymentRequired = Number(loan.downPaymentRequired || 0)
   const downPaymentPaid = Number(loan.downPaymentPaid || 0)
   const downPaymentDue = Math.max(0, Number((downPaymentRequired - downPaymentPaid).toFixed(2)))
@@ -464,21 +471,7 @@ const LoanDetail = () => {
                 Delete
               </CButton>
             )}
-            {canWriteOff && (
-              <CButton
-                color="dark"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setActionError(null)
-                  setActionType('write_off')
-                }}
-              >
-                <CIcon icon={cilXCircle} className="me-1" />
-                Write Off
-              </CButton>
-            )}
-            {(canUpdatePrincipal || canAssignCoSigner) && (
+            {(canUpdatePrincipal || canAssignCoSigner || canSendNotification || canWriteOff) && (
               <CDropdown alignment="end">
                 <CDropdownToggle color="secondary" variant="outline" size="sm" caret={false} title="More actions">
                   <CIcon icon={cilOptions} />
@@ -502,6 +495,29 @@ const LoanDetail = () => {
                       <CIcon icon={cilUserPlus} className="me-2" />
                       {loan.coSignerId ? 'Change co-signer' : 'Add co-signer'}
                     </CDropdownItem>
+                  )}
+                  {canSendNotification && (
+                    <CDropdownItem as="button" type="button" onClick={() => setShowNotificationModal(true)}>
+                      <CIcon icon={cilBell} className="me-2" />
+                      Send notification
+                    </CDropdownItem>
+                  )}
+                  {canWriteOff && (
+                    <>
+                      <CDropdownDivider />
+                      <CDropdownItem
+                        as="button"
+                        type="button"
+                        className="text-danger"
+                        onClick={() => {
+                          setActionError(null)
+                          setActionType('write_off')
+                        }}
+                      >
+                        <CIcon icon={cilXCircle} className="me-2" />
+                        Write off
+                      </CDropdownItem>
+                    </>
                   )}
                 </CDropdownMenu>
               </CDropdown>
@@ -885,6 +901,14 @@ const LoanDetail = () => {
           </CModalFooter>
         </CForm>
       </CModal>
+
+      {canSendNotification && showNotificationModal && (
+        <SendLoanNotificationModal
+          loanId={id}
+          visible
+          onClose={() => setShowNotificationModal(false)}
+        />
+      )}
     </>
   )
 }
